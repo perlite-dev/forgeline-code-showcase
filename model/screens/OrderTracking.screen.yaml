@@ -1,0 +1,149 @@
+description: End-to-end visibility of submitted branch orders, order lines with
+  multi-select reorder into basket, and split consignment carrier tracking.
+kind: CompositeScreen
+layout:
+  panes:
+    - autoSelectFirstRow: true
+      basePanel: GridPanel
+      columns:
+        - accessor: orderNumber
+          format: text
+          header: "Order #"
+          id: col_trk_ord_num
+          width: 130px
+        - accessor: orderStatus
+          format: badge
+          header: Status
+          id: col_trk_ord_status
+          width: 125px
+        - accessor: totalLines
+          format: number
+          header: Lines
+          id: col_trk_ord_lines
+          width: 70px
+        - accessor: totalUnits
+          format: number
+          header: Units
+          id: col_trk_ord_units
+          width: 70px
+        - accessor: placedBy
+          format: text
+          header: Placed By
+          id: col_trk_ord_placed
+        - accessor: submittedAt
+          format: datetime
+          header: Submitted
+          id: col_trk_ord_date
+          width: 155px
+        - accessor: erpReference
+          format: text
+          header: ERP Ref
+          id: col_trk_ord_erp
+          width: 125px
+      events:
+        onSelectRow:
+          action: emitSignal
+          signalName: selectTrackedOrder
+      fileName: Branch Orders & ERP Status.panel.yaml
+      filterable: true
+      flex: 1
+      id: pane_orders_grid
+      multiSelect: false
+      panel: GridPanel
+      searchable: true
+      showSummaryRow: false
+      sourceEntity: Order
+      title: Branch Orders & ERP Status
+    - flex: 1
+      id: pane_order_tracking_right
+      panes:
+        - actionPoints:
+            - REORDER_SELECTED_TO_BASKET
+          allowBulkDelete: false
+          allowBulkDuplicate: false
+          basePanel: GridPanel
+          columns:
+            - accessor: sku
+              format: text
+              header: SKU
+              id: col_trk_line_sku
+              width: 135px
+            - accessor: productName
+              format: text
+              header: Product
+              id: col_trk_line_name
+            - accessor: category
+              format: text
+              header: Category
+              id: col_trk_line_cat
+              width: 135px
+            - accessor: quantity
+              format: number
+              header: Qty
+              id: col_trk_line_qty
+              width: 80px
+          defaultSelectAll: true
+          fileName: Order Lines.panel.yaml
+          filterable: false
+          flex: 1
+          headerActionButtons:
+            - action: actionPoint
+              actionPointName: REORDER_SELECTED_TO_BASKET
+              id: btn_trk_reorder_selected
+              label: 🔁 Reorder Selected into Basket
+              variant: primary
+          id: pane_order_lines_grid
+          listenSignals:
+            - mapping:
+                orderId: id
+              signal: selectTrackedOrder
+          multiSelect: true
+          panel: GridPanel
+          searchable: false
+          showSummaryRow: false
+          sourceEntity: OrderLine
+          title: Order Lines
+        - basePanel: GridPanel
+          columns:
+            - accessor: consignmentNumber
+              format: text
+              header: "Consignment #"
+              id: col_trk_ship_num
+              width: 150px
+            - accessor: carrier
+              format: text
+              header: Carrier
+              id: col_trk_ship_carrier
+              width: 110px
+            - accessor: fulfilmentSource
+              format: text
+              header: Fulfilment Source
+              id: col_trk_ship_src
+              width: 140px
+            - accessor: status
+              format: badge
+              header: Status
+              id: col_trk_ship_status
+              width: 125px
+            - accessor: trackingUrl
+              format: text
+              header: Tracking Link
+              id: col_trk_ship_url
+          fileName: Split Consignments & Tracking Links.panel.yaml
+          filterable: false
+          flex: 1
+          id: pane_shipments_grid
+          listenSignals:
+            - mapping:
+                orderId: id
+              signal: selectTrackedOrder
+          multiSelect: false
+          panel: GridPanel
+          searchable: false
+          showSummaryRow: false
+          sourceEntity: Shipment
+          title: Split Consignments & Tracking Links
+      type: SplitVertical
+  type: SplitHorizontal
+name: OrderTracking
+sourceEntity: Order

@@ -1,0 +1,42 @@
+{
+  "name": "forgeline-code-showcase",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Curated vertical slice of Perlite compiler output for the ForgeLine Trade Supply B2B portal (unmodified NestJS, Prisma, and React TypeScript).",
+  "license": "MIT",
+  "scripts": {
+    "typecheck:backend": "tsc -p tsconfig.backend.json --noEmit",
+    "typecheck:frontend": "tsc -p tsconfig.frontend.json --noEmit",
+    "typecheck": "npm run typecheck:backend && npm run typecheck:frontend",
+    "lint": "eslint emitted/",
+    "test": "vitest run",
+    "prisma:validate": "DATABASE_URL=postgresql://showcase:showcase@localhost:5432/showcase prisma validate --schema=emitted/database/prisma/schema.prisma",
+    "knip": "knip",
+    "verify:all": "npm run prisma:validate && npm run typecheck && npm run lint && npm test"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.2.8",
+    "@nestjs/event-emitter": "3.1.0",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.14.4",
+    "react": "18.3.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@types/node": "20.19.43",
+    "@types/react": "18.3.31",
+    "eslint": "^9.39.0",
+    "eslint-plugin-security": "4.0.1",
+    "knip": "^5.82.0",
+    "prisma": "5.22.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.56.0",
+    "vitest": "4.1.12"
+  },
+  "overrides": {
+    "brace-expansion": "5.0.12",
+    "minimatch": "11.0.2"
+  }
+}

@@ -1,0 +1,40 @@
+basePanel: GridPanel
+columns:
+  - accessor: consignmentNumber
+    format: text
+    header: "Consignment #"
+    id: col_trk_ship_num
+    width: 150px
+  - accessor: carrier
+    format: text
+    header: Carrier
+    id: col_trk_ship_carrier
+    width: 110px
+  - accessor: fulfilmentSource
+    format: text
+    header: Fulfilment Source
+    id: col_trk_ship_src
+    width: 140px
+  - accessor: status
+    format: badge
+    header: Status
+    id: col_trk_ship_status
+    width: 125px
+  - accessor: trackingUrl
+    format: text
+    header: Tracking Link
+    id: col_trk_ship_url
+description: Consignments fulfilled by Central DC or Direct Suppliers with carrier tracking
+filterable: false
+flex: 1
+id: pane_shipments_grid
+listenSignals:
+  - mapping:
+      orderId: id
+    signal: selectTrackedOrder
+multiSelect: false
+panel: GridPanel
+searchable: false
+showSummaryRow: false
+sourceEntity: Shipment
+title: Split Consignments & Tracking Links

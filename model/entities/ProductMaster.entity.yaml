@@ -1,0 +1,139 @@
+entity: ProductMaster
+attributes:
+  - name: barcode
+    required: false
+    type: String
+  - name: brand
+    required: true
+    type: String
+  - name: category
+    required: true
+    type: String
+  - isForeignKey: true
+    name: categoryId
+    required: false
+    type: UUID
+  - description: Primary colour or finish (e.g. Matte Charcoal, Burnt Orange, Brushed Steel, Galvanised).
+    name: colour
+    required: false
+    type: String
+  - description: Compatibility tags used by slot-based kit rules (e.g. voltcore-18v, battery, charger).
+    name: compatibilityTags
+    required: false
+    type: Json
+  - description: Maximum fastener length (mm) for 2D sizing grid.
+    name: lenMax
+    required: false
+    type: Decimal
+  - description: Minimum fastener length (mm) for 2D sizing grid.
+    name: lenMin
+    required: false
+    type: Decimal
+  - description: Fastener length increment step (mm) for 2D sizing grid.
+    name: lenStep
+    required: false
+    type: Decimal
+  - name: description
+    required: false
+    type: String
+  - name: hoverImageUrl
+    required: false
+    type: String
+  - isGenerated: true
+    isPrimary: true
+    name: id
+    required: false
+    type: UUID
+  - name: imageUrl
+    required: false
+    type: String
+  - isForeignKey: true
+    name: kitTemplateId
+    required: false
+    type: UUID
+  - description: Tool construction, alloy grade, or fastener drive profile.
+    name: materialOrType
+    required: false
+    type: String
+  - isTitle: true
+    name: name
+    required: true
+    type: String
+  - description: Pack or unit specification (e.g. Bare Unit, Box of 100, Twin Pack, 5.0Ah Cell).
+    name: packSize
+    required: false
+    type: String
+  - name: price
+    required: false
+    type: Decimal
+  - defaultValue: Standard
+    description: Ordering interaction mode (Standard, VariantMatrix, or ConfigurableKit).
+    name: productMode
+    required: false
+    type: String
+  - defaultValue: true
+    name: regulatoryApproved
+    required: false
+    type: Boolean
+  - defaultValue: false
+    description: Whether ordering this product opens the 2D Diameter × Length Fastener Sizing Grid.
+    name: requiresMatrixGrid
+    required: false
+    type: Boolean
+  - description: Informational ForgeLine UK trade list retail recommended price (RRP).
+    name: rrp
+    required: false
+    type: Decimal
+  - name: sku
+    required: true
+    type: String
+  - description: Maximum fastener diameter (mm) for 2D sizing grid.
+    name: diamMax
+    required: false
+    type: Decimal
+  - description: Minimum fastener diameter (mm) for 2D sizing grid.
+    name: diamMin
+    required: false
+    type: Decimal
+  - description: Fastener diameter increment step (mm) for 2D sizing grid.
+    name: diamStep
+    required: false
+    type: Decimal
+  - defaultValue: ACTIVE
+    name: status
+    required: false
+    type: String
+  - defaultValue: 0
+    description: Real internal unit cost (COGS) for margin calculation across standalone and bundled lines.
+    name: unitCost
+    required: false
+    type: Decimal
+  - defaultValue: BOX
+    name: uom
+    required: false
+    type: String
+  - description: Structured variant axis values (e.g. voltage, unitSlot, driveType, shankLength, size).
+    name: variantValues
+    required: false
+    type: Json
+traits:
+  - Auditable
+relations:
+  - foreignKey: categoryId
+    target: ProductCategory
+    type: ManyToOne
+  - foreignKey: kitTemplateId
+    target: KitTemplate
+    type: ManyToOne
+  - foreignKey: productId
+    target: ProductMedia
+    type: OneToMany
+functions:
+  - name: SyncProductFromPim
+    template: ExecuteAction
+  - name: ApplyStockUpdate
+    template: ExecuteAction
+kind: DomainEntity
+name: ProductMaster
+plural: ProductMasters
+version: 1.0.0

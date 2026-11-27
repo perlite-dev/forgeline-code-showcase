@@ -1,0 +1,51 @@
+entity: Order
+functionName: DispatchToErp
+actionPoint: EXECUTE
+steps:
+  - id: step_resolve_order_id
+    type: Formula
+    name: Resolve Order identifier
+    variable: targetOrderId
+    formula: "dto.id || dto.orderId || record.id"
+  - id: step_load_order
+    type: QueryRecord
+    name: Load Order header
+    targetEntity: Order
+    queryMode: findFirst
+    whereField: id
+    whereValue: targetOrderId
+    variable: orderRecord
+  - id: step_validate_order
+    type: IfElse
+    name: Verify Order exists
+    leftVar: orderRecord
+    operator: isEmpty
+    thenSteps:
+      - id: step_reject_missing_order
+        type: ExitFlow
+        name: Reject unknown order dispatch
+        exitType: reject
+        httpStatus: 404
+        errorMessage: "('Order not found for ERP dispatch: ' + targetOrderId)"
+  - id: step_load_order_lines
+    type: QueryRecord
+    name: Load all OrderLine items for this order
+    targetEntity: OrderLine
+    queryMode: findMany
+    whereField: orderId
+    whereValue: orderRecord.id
+    variable: orderLines
+  - id: step_emit_erp_event
+    type: EmitSignal
+    name: Emit StoreOrderOutbound event to ERP
+    signalName: StoreOrderOutbound
+    signalValue: "{ orderNumber: orderRecord.orderNumber, erpReference: orderRecord.erpReference, storeNumber: orderRecord.storeNumber, orderStatus: orderRecord.orderStatus, totalLines: orderRecord.totalLines, totalUnits: orderRecord.totalUnits, placedBy: orderRecord.placedBy, approvedBy: orderRecord.approvedBy, submittedAt: orderRecord.submittedAt, lines: orderLines }"
+  - id: step_return_dispatch_result
+    type: ReturnResult
+    name: Return ERP dispatch confirmation
+    payload:
+      success: "true"
+      interfaceName: "'StoreOrderOutbound'"
+      orderNumber: orderRecord.orderNumber
+      erpReference: orderRecord.erpReference
+      message: "('Dispatched ' + orderRecord.orderNumber + ' to ERP via StoreOrderOutbound event')"

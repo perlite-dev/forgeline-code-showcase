@@ -1,0 +1,50 @@
+autoSelectFirstRow: true
+basePanel: GridPanel
+columns:
+  - accessor: orderNumber
+    format: text
+    header: "Order #"
+    id: col_trk_ord_num
+    width: 130px
+  - accessor: orderStatus
+    format: badge
+    header: Status
+    id: col_trk_ord_status
+    width: 125px
+  - accessor: totalLines
+    format: number
+    header: Lines
+    id: col_trk_ord_lines
+    width: 70px
+  - accessor: totalUnits
+    format: number
+    header: Units
+    id: col_trk_ord_units
+    width: 70px
+  - accessor: placedBy
+    format: text
+    header: Placed By
+    id: col_trk_ord_placed
+  - accessor: submittedAt
+    format: datetime
+    header: Submitted
+    id: col_trk_ord_date
+    width: 155px
+  - accessor: erpReference
+    format: text
+    header: ERP Ref
+    id: col_trk_ord_erp
+    width: 125px
+description: Filterable pipeline of submitted branch orders and central ERP acknowledgements
+events:
+  onSelectRow:
+    action: emitSignal
+    signalName: selectTrackedOrder
+filterable: true
+id: pane_orders_grid
+multiSelect: false
+panel: GridPanel
+searchable: true
+showSummaryRow: false
+sourceEntity: Order
+title: Branch Orders & ERP Status

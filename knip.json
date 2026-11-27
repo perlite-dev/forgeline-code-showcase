@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "emitted/backend/src/modules/*/*.module.ts",
+    "emitted/backend/src/modules/*/services/local/*.service.ts",
+    "emitted/backend/src/modules/*/services/local/*.service.spec.ts",
+    "emitted/frontend/src/screens/*.tsx"
+  ],
+  "project": [
+    "emitted/backend/src/**/*.ts",
+    "emitted/frontend/src/**/*.ts",
+    "emitted/frontend/src/**/*.tsx"
+  ]
+}

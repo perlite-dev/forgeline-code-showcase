@@ -1,0 +1,128 @@
+entity: ProductMaster
+functionName: SyncProductFromPim
+actionPoint: EXECUTE
+steps:
+  - id: step_resolve_sku
+    type: Formula
+    name: Resolve incoming SKU
+    variable: incomingSku
+    formula: "dto.sku || record.sku"
+  - id: step_validate_sku
+    type: IfElse
+    name: Require non-empty SKU
+    leftVar: incomingSku
+    operator: isEmpty
+    thenSteps:
+      - id: step_reject_missing_sku
+        type: ExitFlow
+        name: Reject payload without SKU
+        exitType: reject
+        httpStatus: 400
+        errorMessage: "'ProductCatalogueSync requires a non-empty sku.'"
+  - id: step_find_existing_product
+    type: QueryRecord
+    name: Look up existing ProductMaster by SKU
+    targetEntity: ProductMaster
+    queryMode: findFirst
+    whereField: sku
+    whereValue: incomingSku
+    variable: existingProduct
+  - id: step_upsert_product
+    type: IfElse
+    name: Update existing product or create new ProductMaster
+    leftVar: existingProduct
+    operator: isTruthy
+    thenSteps:
+      - id: step_update_product
+        type: MutateRecord
+        name: Update ProductMaster fields from PIM payload
+        targetEntity: ProductMaster
+        operation: update
+        whereField: id
+        whereValue: existingProduct.id
+        data:
+          name: "dto.name || existingProduct.name"
+          brand: "dto.brand || existingProduct.brand"
+          category: "dto.category || existingProduct.category"
+          rrp: "dto.rrp !== undefined ? Number(dto.rrp) : existingProduct.rrp"
+          price: "dto.price !== undefined ? Number(dto.price) : existingProduct.price"
+          colour: "dto.colour !== undefined ? dto.colour : existingProduct.colour"
+          materialOrType: "dto.materialOrType !== undefined ? dto.materialOrType : existingProduct.materialOrType"
+          packSize: "dto.packSize !== undefined ? dto.packSize : existingProduct.packSize"
+          uom: "dto.uom || existingProduct.uom"
+          barcode: "dto.barcode !== undefined ? dto.barcode : existingProduct.barcode"
+          regulatoryApproved: "dto.regulatoryApproved !== undefined ? Boolean(dto.regulatoryApproved) : existingProduct.regulatoryApproved"
+          status: "dto.status || existingProduct.status"
+          description: "dto.description !== undefined ? dto.description : existingProduct.description"
+          imageUrl: "dto.imageUrl !== undefined ? dto.imageUrl : existingProduct.imageUrl"
+          hoverImageUrl: "dto.hoverImageUrl !== undefined ? dto.hoverImageUrl : existingProduct.hoverImageUrl"
+          requiresMatrixGrid: "dto.requiresMatrixGrid !== undefined ? Boolean(dto.requiresMatrixGrid) : existingProduct.requiresMatrixGrid"
+          diamMin: "dto.diamMin !== undefined ? Number(dto.diamMin) : existingProduct.diamMin"
+          diamMax: "dto.diamMax !== undefined ? Number(dto.diamMax) : existingProduct.diamMax"
+          diamStep: "dto.diamStep !== undefined ? Number(dto.diamStep) : existingProduct.diamStep"
+          lenMin: "dto.lenMin !== undefined ? Number(dto.lenMin) : existingProduct.lenMin"
+          lenMax: "dto.lenMax !== undefined ? Number(dto.lenMax) : existingProduct.lenMax"
+          lenStep: "dto.lenStep !== undefined ? Number(dto.lenStep) : existingProduct.lenStep"
+        variable: syncedProduct
+    elseSteps:
+      - id: step_create_product
+        type: MutateRecord
+        name: Insert new ProductMaster from PIM payload
+        targetEntity: ProductMaster
+        operation: create
+        data:
+          sku: incomingSku
+          name: "dto.name || incomingSku"
+          brand: "dto.brand || 'ForgeLine'"
+          category: "dto.category || 'Power Tools'"
+          rrp: "dto.rrp !== undefined ? Number(dto.rrp) : 0"
+          price: "dto.price !== undefined ? Number(dto.price) : 0"
+          colour: "dto.colour || ''"
+          materialOrType: "dto.materialOrType || ''"
+          packSize: "dto.packSize || '1 Unit'"
+          uom: "dto.uom || 'EACH'"
+          barcode: "dto.barcode || ''"
+          regulatoryApproved: "dto.regulatoryApproved !== undefined ? Boolean(dto.regulatoryApproved) : true"
+          status: "dto.status || 'In Stock'"
+          description: "dto.description || ''"
+          imageUrl: "dto.imageUrl || ''"
+          hoverImageUrl: "dto.hoverImageUrl || ''"
+          requiresMatrixGrid: "Boolean(dto.requiresMatrixGrid)"
+          diamMin: "dto.diamMin !== undefined ? Number(dto.diamMin) : null"
+          diamMax: "dto.diamMax !== undefined ? Number(dto.diamMax) : null"
+          diamStep: "dto.diamStep !== undefined ? Number(dto.diamStep) : null"
+          lenMin: "dto.lenMin !== undefined ? Number(dto.lenMin) : null"
+          lenMax: "dto.lenMax !== undefined ? Number(dto.lenMax) : null"
+          lenStep: "dto.lenStep !== undefined ? Number(dto.lenStep) : null"
+        variable: syncedProduct
+  - id: step_resolve_media
+    type: Formula
+    name: Extract optional nested media array
+    variable: incomingMedia
+    formula: "Array.isArray(dto.media) ? dto.media : []"
+  - id: step_sync_media
+    type: Loop
+    name: Persist provided ProductMedia angles
+    collection: incomingMedia
+    itemVar: mediaItem
+    steps:
+      - id: step_create_media
+        type: MutateRecord
+        name: Insert ProductMedia angle record
+        targetEntity: ProductMedia
+        operation: create
+        data:
+          productId: syncedProduct.id
+          imageUrl: mediaItem.imageUrl
+          angleLabel: "mediaItem.angleLabel || 'Studio View'"
+          sortOrder: "Number(mediaItem.sortOrder || 1)"
+          isPrimary: "Boolean(mediaItem.isPrimary)"
+        variable: createdMedia
+  - id: step_return_sync_result
+    type: ReturnResult
+    name: Return PIM sync confirmation
+    payload:
+      success: "true"
+      sku: incomingSku
+      productId: syncedProduct.id
+      message: "('Synced product ' + incomingSku + ' from ProductCatalogueSync')"

@@ -1,0 +1,47 @@
+actionPoints:
+  - REORDER_SELECTED_TO_BASKET
+allowBulkDelete: false
+allowBulkDuplicate: false
+basePanel: GridPanel
+columns:
+  - accessor: sku
+    format: text
+    header: SKU
+    id: col_trk_line_sku
+    width: 135px
+  - accessor: productName
+    format: text
+    header: Product
+    id: col_trk_line_name
+  - accessor: category
+    format: text
+    header: Category
+    id: col_trk_line_cat
+    width: 135px
+  - accessor: quantity
+    format: number
+    header: Qty
+    id: col_trk_line_qty
+    width: 80px
+defaultSelectAll: true
+description: Historical line items included in the selected store order; untick
+  any item to exclude before reordering.
+filterable: false
+flex: 1
+headerActionButtons:
+  - action: actionPoint
+    actionPointName: REORDER_SELECTED_TO_BASKET
+    id: btn_trk_reorder_selected
+    label: 🔁 Reorder Selected into Basket
+    variant: primary
+id: pane_order_lines_grid
+listenSignals:
+  - mapping:
+      orderId: id
+    signal: selectTrackedOrder
+multiSelect: true
+panel: GridPanel
+searchable: false
+showSummaryRow: false
+sourceEntity: OrderLine
+title: Order Lines

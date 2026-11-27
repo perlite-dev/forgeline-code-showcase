@@ -1,0 +1,303 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider        = "prisma-client-js"
+  binaryTargets   = ["native", "linux-musl-openssl-3.0.x"]
+  previewFeatures = ["tracing"]
+}
+
+enum Status {
+  DRAFT
+  CREATED
+  IN_PROGRESS
+}
+
+model AssortmentItem {
+  atpDate DateTime?
+  availableStock Int? @default(100)
+  countryCode String? @default("UK")
+  currency String? @default("GBP")
+  fulfillmentSource String? @default("CENTRAL_DC")
+  id String @id @default(uuid())
+  isSubstituteAvailable Boolean? @default(false)
+  storeType String? @default("STANDARD")
+  substituteSku String?
+  wholesalePrice Decimal? @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+  productMasterId String
+  productMaster ProductMaster @relation("AssortmentItem_productMasterId", fields: [productMasterId], references: [id], onDelete: Restrict)
+  basketLines BasketLine[] @relation("BasketLine_assortmentItemId")
+  @@index([productMasterId])
+}
+
+model BasketLine {
+  category String
+  colleagueName String
+  fulfilmentRoute String? @default("CENTRAL_DC")
+  id String @id @default(uuid())
+  lineTotal Decimal? @default(0)
+  productName String
+  quantity Int? @default(1)
+  sku String
+  unitPrice Decimal? @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+  lineGroupId String?
+  groupLabel String?
+  parentLineId String?
+  slotRole String?
+  pricingMode String @default("Standard")
+  fulfillmentPolicy String @default("AllowPartial")
+  unitCost Decimal @default(0)
+  domainAttributes Json?
+  storeBasketId String
+  assortmentItemId String
+  storeBasket StoreBasket @relation("BasketLine_storeBasketId", fields: [storeBasketId], references: [id], onDelete: Restrict)
+  assortmentItem AssortmentItem @relation("BasketLine_assortmentItemId", fields: [assortmentItemId], references: [id], onDelete: Restrict)
+  @@index([storeBasketId])
+  @@index([assortmentItemId])
+}
+
+model CatalogueBanner {
+  active Boolean? @default(true)
+  bannerImage String?
+  calloutText String?
+  ctaLabel String?
+  headline String
+  id String @id @default(uuid())
+  subtitle String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+}
+
+model Colleague {
+  canViewPricing Boolean? @default(false)
+  email String
+  entraObjectId String
+  fullName String
+  id String @id @default(uuid())
+  role String? @default("BRANCH_BUYER")
+  spendLimit Decimal? @default(500)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+  storeId String
+  store Store @relation("Colleague_storeId", fields: [storeId], references: [id], onDelete: Restrict)
+  @@index([storeId])
+}
+
+model KitSlot {
+  baseIncludedPrice Decimal? @default(0)
+  fulfillmentPolicy String? @default("ShipComplete")
+  id String @id @default(uuid())
+  isRequired Boolean? @default(true)
+  label String
+  matchParentAttributes Json?
+  pricingMode String? @default("Included")
+  requiredTags Json?
+  scope String @default("PerUnit")
+  slotRole String
+  sortOrder Int? @default(0)
+  templateId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+  kitTemplate KitTemplate @relation("KitSlot_templateId", fields: [templateId], references: [id], onDelete: Restrict)
+  @@index([templateId])
+}
+
+model KitTemplate {
+  allowMultiInstance Boolean? @default(true)
+  code String
+  description String?
+  id String @id @default(uuid())
+  isActive Boolean? @default(true)
+  name String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+  kitSlots KitSlot[] @relation("KitSlot_templateId")
+  orderLineGroups OrderLineGroup[] @relation("OrderLineGroup_kitTemplateId")
+  productMasters ProductMaster[] @relation("ProductMaster_kitTemplateId")
+}
+
+model Order {
+  approvedBy String?
+  id String @id @default(uuid())
+  erpReference String?
+  orderNumber String
+  orderStatus String? @default("PENDING_ERP")
+  orderTotal Decimal? @default(0)
+  placedBy String
+  storeNumber String
+  submittedAt DateTime?
+  totalLines Int? @default(1)
+  totalUnits Int? @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+  storeId String
+  store Store @relation("Order_storeId", fields: [storeId], references: [id], onDelete: Restrict)
+  orderLines OrderLine[] @relation("OrderLine_orderId")
+  orderLineGroups OrderLineGroup[] @relation("OrderLineGroup_orderId")
+  shipments Shipment[] @relation("Shipment_orderId")
+  @@index([storeId])
+}
+
+model OrderLineGroup {
+  fulfillmentPolicy String? @default("ShipComplete")
+  groupMode String? @default("Multi")
+  id String @id @default(uuid())
+  kitTemplateId String?
+  orderId String?
+  referenceLabel String?
+  storeBasketId String?
+  totalCost Decimal? @default(0)
+  totalRetail Decimal? @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+  kitTemplate KitTemplate? @relation("OrderLineGroup_kitTemplateId", fields: [kitTemplateId], references: [id], onDelete: Restrict)
+  storeBasket StoreBasket? @relation("OrderLineGroup_storeBasketId", fields: [storeBasketId], references: [id], onDelete: Restrict)
+  order Order? @relation("OrderLineGroup_orderId", fields: [orderId], references: [id], onDelete: Restrict)
+  @@index([kitTemplateId])
+  @@index([storeBasketId])
+  @@index([orderId])
+}
+
+model ProductCategory {
+  categoryName String
+  code String
+  description String?
+  id String @id @default(uuid())
+  parentId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+  productMasters ProductMaster[] @relation("ProductMaster_categoryId")
+  parent ProductCategory? @relation("ProductCategory_parentId", fields: [parentId], references: [id], onDelete: Restrict)
+  children ProductCategory[] @relation("ProductCategory_parentId")
+  @@index([parentId])
+}
+
+model ProductMaster {
+  barcode String?
+  brand String
+  category String
+  categoryId String?
+  colour String?
+  compatibilityTags Json?
+  lenMax Decimal?
+  lenMin Decimal?
+  lenStep Decimal?
+  description String?
+  hoverImageUrl String?
+  id String @id @default(uuid())
+  imageUrl String?
+  kitTemplateId String?
+  materialOrType String?
+  name String
+  packSize String?
+  price Decimal?
+  productMode String? @default("Standard")
+  regulatoryApproved Boolean? @default(true)
+  requiresMatrixGrid Boolean? @default(false)
+  rrp Decimal?
+  sku String
+  diamMax Decimal?
+  diamMin Decimal?
+  diamStep Decimal?
+  status String? @default("ACTIVE")
+  unitCost Decimal? @default(0)
+  uom String? @default("BOX")
+  variantValues Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+  productCategory ProductCategory? @relation("ProductMaster_categoryId", fields: [categoryId], references: [id], onDelete: Restrict)
+  kitTemplate KitTemplate? @relation("ProductMaster_kitTemplateId", fields: [kitTemplateId], references: [id], onDelete: Restrict)
+  productMedias ProductMedia[] @relation("ProductMedia_productId")
+  assortmentItems AssortmentItem[] @relation("AssortmentItem_productMasterId")
+  @@index([categoryId])
+  @@index([kitTemplateId])
+}
+
+model ProductMedia {
+  angleLabel String
+  id String @id @default(uuid())
+  imageUrl String
+  isPrimary Boolean? @default(false)
+  productId String
+  sortOrder Int? @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+  productMaster ProductMaster @relation("ProductMedia_productId", fields: [productId], references: [id], onDelete: Restrict)
+  @@index([productId])
+}
+
+model Shipment {
+  carrier String? @default("DPD")
+  consignmentNumber String
+  fulfilmentSource String? @default("CENTRAL_DC")
+  id String @id @default(uuid())
+  proofOfDeliveryUrl String?
+  status String? @default("DISPATCHED")
+  trackingUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+  orderId String
+  order Order @relation("Shipment_orderId", fields: [orderId], references: [id], onDelete: Restrict)
+  @@index([orderId])
+}
+
+model Store {
+  country String @default("UK")
+  currency String @default("GBP")
+  id String @id @default(uuid())
+  name String
+  region String @default("South East")
+  status String? @default("ACTIVE")
+  storeNumber String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+  colleagues Colleague[] @relation("Colleague_storeId")
+  orders Order[] @relation("Order_storeId")
+  storeBaskets StoreBasket[] @relation("StoreBasket_storeId")
+}
+
+model StoreBasket {
+  basketDate String
+  estimatedTotal Decimal? @default(0)
+  id String @id @default(uuid())
+  itemCount Int? @default(0)
+  status String? @default("OPEN")
+  urgentOrder Boolean? @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+  storeId String
+  store Store @relation("StoreBasket_storeId", fields: [storeId], references: [id], onDelete: Restrict)
+  basketLines BasketLine[] @relation("BasketLine_storeBasketId")
+  orderLineGroups OrderLineGroup[] @relation("OrderLineGroup_storeBasketId")
+  @@index([storeId])
+}
+
+model OrderLine {
+  category String?
+  fulfilmentRoute String? @default("NDC Direct")
+  id String @id @default(uuid())
+  lineTotal Decimal? @default(0)
+  orderId String
+  productName String
+  quantity Int @default(1)
+  sku String
+  unitPrice Decimal? @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+  lineGroupId String?
+  groupLabel String?
+  parentLineId String?
+  slotRole String?
+  pricingMode String @default("Standard")
+  fulfillmentPolicy String @default("AllowPartial")
+  unitCost Decimal @default(0)
+  domainAttributes Json?
+  order Order @relation("OrderLine_orderId", fields: [orderId], references: [id], onDelete: Restrict)
+  @@index([orderId])
+}

@@ -1,0 +1,25 @@
+name: BranchBuyer
+description: Trade depot buyer authorized to browse catalogue, configure kits, manage active branch baskets, submit orders within spend limits, and view split consignments
+permissions:
+  - ProductMaster.read
+  - ProductCategory.read
+  - ProductMedia.read
+  - CatalogueBanner.read
+  - AssortmentItem.read
+  - KitTemplate.read
+  - KitSlot.read
+  - Store.read
+  - StoreBasket.*
+  - BasketLine.*
+  - Order.read
+  - Order.create
+  - OrderLine.read
+  - OrderLine.create
+  - OrderLineGroup.*
+  - Shipment.read
+externalMappings:
+  entraGroupIds:
+    - "1a2b3c4d-1111-4aaa-8001-112233445501"
+  idpRoles:
+    - "ForgeLine.Branch.Buyer"
+    - "GRP_B2B_BRANCH_BUYER"

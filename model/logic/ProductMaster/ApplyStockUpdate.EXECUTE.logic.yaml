@@ -1,0 +1,76 @@
+entity: ProductMaster
+functionName: ApplyStockUpdate
+actionPoint: EXECUTE
+steps:
+  - id: step_resolve_sku
+    type: Formula
+    name: Resolve target SKU
+    variable: targetSku
+    formula: "dto.sku || record.sku"
+  - id: step_find_product
+    type: QueryRecord
+    name: Look up ProductMaster by SKU
+    targetEntity: ProductMaster
+    queryMode: findFirst
+    whereField: sku
+    whereValue: targetSku
+    variable: product
+  - id: step_validate_product
+    type: IfElse
+    name: Reject unknown SKU
+    leftVar: product
+    operator: isEmpty
+    thenSteps:
+      - id: step_reject_not_found
+        type: ExitFlow
+        name: Reject unknown SKU in stock update
+        exitType: reject
+        httpStatus: 404
+        errorMessage: "('Product SKU not found for stock update: ' + targetSku)"
+  - id: step_resolve_status
+    type: Formula
+    name: Derive availability status from stockStatus or availableQty
+    variable: resolvedStatus
+    formula: "dto.stockStatus ? String(dto.stockStatus) : (Number(dto.availableQty || 0) <= 0 ? 'Out of Stock' : (Number(dto.availableQty || 0) <= 5 ? 'Low Stock' : 'In Stock'))"
+  - id: step_update_product_status
+    type: MutateRecord
+    name: Update ProductMaster availability status
+    targetEntity: ProductMaster
+    operation: update
+    whereField: id
+    whereValue: product.id
+    data:
+      status: resolvedStatus
+    variable: updatedProduct
+  - id: step_find_assortment
+    type: QueryRecord
+    name: Look up linked AssortmentItem records
+    targetEntity: AssortmentItem
+    queryMode: findMany
+    whereField: productId
+    whereValue: product.id
+    variable: assortmentRows
+  - id: step_update_assortments
+    type: Loop
+    name: Sync availability status on AssortmentItem rows
+    collection: assortmentRows
+    itemVar: assortRow
+    steps:
+      - id: step_mutate_assortment
+        type: MutateRecord
+        name: Update AssortmentItem availability
+        targetEntity: AssortmentItem
+        operation: update
+        whereField: id
+        whereValue: assortRow.id
+        data:
+          isOrderable: "resolvedStatus !== 'Out of Stock'"
+        variable: updatedAssort
+  - id: step_return_stock_result
+    type: ReturnResult
+    name: Return stock update confirmation
+    payload:
+      success: "true"
+      sku: targetSku
+      status: resolvedStatus
+      message: "('Stock updated for ' + targetSku + ' -> ' + resolvedStatus)"

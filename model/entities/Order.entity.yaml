@@ -1,0 +1,57 @@
+entity: Order
+attributes:
+  - name: approvedBy
+    required: false
+    type: String
+  - isGenerated: true
+    isPrimary: true
+    name: id
+    required: false
+    type: UUID
+  - name: erpReference
+    required: false
+    type: String
+  - name: orderNumber
+    required: true
+    type: String
+  - defaultValue: PENDING_ERP
+    name: orderStatus
+    required: false
+    type: String
+  - defaultValue: 0
+    name: orderTotal
+    required: false
+    type: Decimal
+  - name: placedBy
+    required: true
+    type: String
+  - name: storeNumber
+    required: true
+    type: String
+  - name: submittedAt
+    required: false
+    type: DateTime
+  - defaultValue: 1
+    name: totalLines
+    required: false
+    type: Int
+  - defaultValue: 0
+    name: totalUnits
+    required: false
+    type: Int
+traits:
+  - Auditable
+relations:
+  - foreignKey: storeId
+    target: Store
+    type: ManyToOne
+  - foreignKey: orderId
+    target: OrderLine
+    type: OneToMany
+functions:
+  - name: DispatchToErp
+    template: ExecuteAction
+kind: DomainEntity
+name: Order
+plural: Orders
+version: 1.0.0
